@@ -1,0 +1,113 @@
+# অ্যাপ বানানোর স্বয়ংক্রিয় কারখানা।
+# GitHub-এ Actions › "Android অ্যাপ বানাও" › Run workflow চাপলে Play Store-এর জন্য .aab
+# আর ফোনে পরীক্ষার জন্য .apk তৈরি হয়ে Artifacts-এ আসবে।
+name: Android অ্যাপ বানাও
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "store/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: প্যাকেজ ইনস্টল
+        run: npm ci
+
+      - name: পাসওয়ার্ড ঠিক করা
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::KEYSTORE_BASE64 আছে কিন্তু KEYSTORE_PASSWORD নেই। SAVE-THIS-KEY-এর PASSWORD.txt-এর লেখাটা KEYSTORE_PASSWORD নামে Secret দিন।"
+            exit 1
+          fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            P=$(openssl rand -hex 16)
+            echo "::add-mask::$P"
+            echo "KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
+            echo "নতুন পাসওয়ার্ড নিজে থেকে বানানো হলো (SAVE-THIS-KEY-এ থাকবে)।"
+          fi
+
+      - name: ElevenLabs অডিও বানানো (নতুন শব্দগুলোর)
+        if: env.ELEVENLABS_API_KEY != ''
+        run: |
+          node scripts/make-audio.mjs
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add www/audio
+          git diff --cached --quiet || (git commit -m "অডিও যোগ হলো [skip ci]" && git push)
+
+      - name: অ্যাপের সেটিং বসানো
+        run: |
+          node scripts/configure.mjs
+          npx cap sync android
+
+      - name: Android SDK লাইসেন্স
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          VER=$(grep -oP 'compileSdkVersion\s*=\s*\K\d+' android/variables.gradle)
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$VER" > /dev/null
+
+      - name: সাইনিং চাবি (keystore)
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > upload.jks
+            echo "পুরনো চাবি ব্যবহার হচ্ছে।"
+          else
+            keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Portuguese Shikhi, C=BD"
+            mkdir -p save-this-key
+            cp upload.jks save-this-key/upload.jks
+            base64 -w0 upload.jks > save-this-key/KEYSTORE_BASE64.txt
+            printf "%s" "$KEYSTORE_PASSWORD" > save-this-key/PASSWORD.txt
+            echo "নতুন চাবি বানানো হলো। Artifacts থেকে 'SAVE-THIS-KEY' নামিয়ে রাখুন, আর KEYSTORE_BASE64.txt-এর লেখা Secret হিসেবে যোগ করুন।"
+          fi
+
+      - name: অ্যাপ বিল্ড
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease assembleRelease
+
+      - name: সাইন করা
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p out
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload.jks -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+            -signedjar out/portugues-shikhi.aab android/app/build/outputs/bundle/release/app-release.aab upload
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk out/aligned.apk
+          "$BT/apksigner" sign --ks upload.jks --ks-key-alias upload --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+            --out out/portugues-shikhi-phone-test.apk out/aligned.apk
+          rm out/aligned.apk
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLAY-STORE-AAB-and-TEST-APK
+          path: out/
+
+      - uses: actions/upload-artifact@v4
+        if: env.KEYSTORE_BASE64 == ''
+        with:
+          name: SAVE-THIS-KEY
+          path: save-this-key/
