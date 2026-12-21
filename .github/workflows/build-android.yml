@@ -96,11 +96,17 @@ jobs:
             echo "নতুন চাবি বানানো হলো। Artifacts থেকে 'SAVE-THIS-KEY' নামিয়ে রাখুন, আর KEYSTORE_BASE64.txt-এর লেখা Secret হিসেবে যোগ করুন।"
           fi
 
+      - uses: gradle/actions/setup-gradle@v5
+
       - name: অ্যাপ বিল্ড
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease assembleRelease
+          for i in 1 2 3; do
+            ./gradlew --no-daemon bundleRelease assembleRelease && exit 0
+            echo "চেষ্টা $i ব্যর্থ, একটু পরে আবার চেষ্টা…"; sleep 45
+          done
+          exit 1
 
       - name: সাইন করা
         run: |
