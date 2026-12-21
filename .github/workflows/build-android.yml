@@ -38,14 +38,14 @@ jobs:
       - name: পাসওয়ার্ড ঠিক করা
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error::KEYSTORE_BASE64 আছে কিন্তু KEYSTORE_PASSWORD নেই। SAVE-THIS-KEY-এর PASSWORD.txt-এর লেখাটা KEYSTORE_PASSWORD নামে Secret দিন।"
+            echo "::error::KEYSTORE_BASE64 আছে কিন্তু KEYSTORE_PASSWORD নেই। signing-key ফাইলের KEYSTORE_PASSWORD লেখাটা Secret হিসেবে দিন।"
             exit 1
           fi
           if [ -z "$KEYSTORE_PASSWORD" ]; then
             P=$(openssl rand -hex 16)
             echo "::add-mask::$P"
             echo "KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
-            echo "নতুন পাসওয়ার্ড নিজে থেকে বানানো হলো (SAVE-THIS-KEY-এ থাকবে)।"
+            echo "সাময়িক পাসওয়ার্ড বানানো হলো (শুধু পরীক্ষার বিল্ড)।"
           fi
 
       - name: ElevenLabs অডিও বানানো (নতুন শব্দগুলোর)
@@ -87,13 +87,9 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > upload.jks
             echo "পুরনো চাবি ব্যবহার হচ্ছে।"
           else
-            keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Portuguese Shikhi, C=BD"
-            mkdir -p save-this-key
-            cp upload.jks save-this-key/upload.jks
-            base64 -w0 upload.jks > save-this-key/KEYSTORE_BASE64.txt
-            printf "%s" "$KEYSTORE_PASSWORD" > save-this-key/PASSWORD.txt
-            echo "নতুন চাবি বানানো হলো। Artifacts থেকে 'SAVE-THIS-KEY' নামিয়ে রাখুন, আর KEYSTORE_BASE64.txt-এর লেখা Secret হিসেবে যোগ করুন।"
+            keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Test, C=BD" > /dev/null
+            echo "::warning::KEYSTORE_BASE64 Secret নেই। এই বিল্ড শুধু ফোনে পরীক্ষার জন্য, Play Store-এ তুলবেন না।"
           fi
 
       - uses: gradle/actions/setup-gradle@v5
@@ -124,9 +120,3 @@ jobs:
         with:
           name: PLAY-STORE-AAB-and-TEST-APK
           path: out/
-
-      - uses: actions/upload-artifact@v4
-        if: env.KEYSTORE_BASE64 == ''
-        with:
-          name: SAVE-THIS-KEY
-          path: save-this-key/
