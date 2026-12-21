@@ -1,13 +1,14 @@
 {
   "appId": "com.bangoshop.portugueseshikhi",
   "appName": "পর্তুগিজ শিখি",
-  "versionCode": 2,
-  "versionName": "1.0.1",
+  "versionCode": 3,
+  "versionName": "1.0.2",
   "admob": {
-    "appId": "ca-app-pub-3940256099942544~3347511713",
-    "banner": "ca-app-pub-3940256099942544/6300978111",
-    "interstitial": "ca-app-pub-3940256099942544/1033173712",
-    "interstitialEveryMinutes": 4
+    "appId": "ca-app-pub-5053375638761625~4998896294",
+    "banner": "ca-app-pub-5053375638761625/7868602216",
+    "interstitial": "ca-app-pub-5053375638761625/1215563955",
+    "interstitialEveryMinutes": 4,
+    "testMode": true
   },
   "elevenlabs": {
     "voiceMain": "A26KfvFuSKaMzhhYkSlQ",

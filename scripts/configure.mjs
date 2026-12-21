@@ -41,10 +41,10 @@ fs.writeFileSync(A("app/src/main/AndroidManifest.xml"), m);
 const web = {
   appId: cfg.appId, versionName: cfg.versionName,
   admob: { banner: cfg.admob.banner, interstitial: cfg.admob.interstitial, every: cfg.admob.interstitialEveryMinutes || 4,
-           testing: cfg.admob.appId.startsWith("ca-app-pub-3940256099942544") },
+           testing: cfg.admob.appId.startsWith("ca-app-pub-3940256099942544") || cfg.admob.testMode === true },
   aiTeacherUrl: cfg.aiTeacherUrl || "", privacyUrl: cfg.privacyUrl || "", contactEmail: cfg.contactEmail || ""
 };
 fs.writeFileSync(path.join(root, "www/config.js"), "window.APP_CONFIG=" + JSON.stringify(web, null, 1) + ";\n");
 if (!fs.existsSync(path.join(root, "www/audio/index.js"))) fs.writeFileSync(path.join(root, "www/audio/index.js"), "window.AUDIO={};\n");
 
-console.log(`ঠিক আছে: ${cfg.appId} · ভার্সন ${cfg.versionName} (${cfg.versionCode})${web.admob.testing ? " · AdMob টেস্ট আইডি চলছে" : ""}`);
+console.log(`ঠিক আছে: ${cfg.appId} · ভার্সন ${cfg.versionName} (${cfg.versionCode})${web.admob.testing ? " · বিজ্ঞাপন টেস্ট মোডে (testMode)" : " · আসল বিজ্ঞাপন চালু"}`);
