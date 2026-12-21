@@ -195,7 +195,7 @@ function vQuiz(){
 function vTalk(){
   if(S.dlg!=null){const d=D[S.dlg];return `<div class="top"><button class="back" data-a="dlgx">← সব কথোপকথন</button><h2>${d.t}</h2></div>
   <div class="acts"><button class="pri" data-a="dlgall">${I.play} পুরোটা শুনুন</button></div>
-  <div class="dl">${d.l.map((x,j)=>`<div class="line${x[0]==="B"?" b":""}" data-j="${j}"><span class="who">${x[0]==="A"?"ও":"আমি"}</span><div><div class="pt" style="font-size:18px">${esc(x[1])}</div><div class="bn">${esc(x[2])}</div></div><div class="ctl">${wordBtns(x[1],"d"+j,"",x[0]==="A"?"a":"m")}</div><div class="spres" id="sp-d${j}" style="grid-column:2"></div></div>`).join("")}</div>
+  <div class="dl">${d.l.map((x,j)=>`<div class="line${x[0]==="B"?" b":""}" data-j="${j}"><span class="who">${x[0]==="A"?"ও":"আমি"}</span><div><div class="pt" style="font-size:18px">${esc(x[1])}</div>${x[3]?`<div class="pr">${esc(x[3])}</div>`:""}<div class="bn">${esc(x[2])}</div></div><div class="ctl">${wordBtns(x[1],"d"+j,"",x[0]==="A"?"a":"m")}</div><div class="spres" id="sp-d${j}" style="grid-column:2"></div></div>`).join("")}</div>
   <p class="note">হলুদ "আমি" লাইনগুলো আপনার। আগে পুরোটা শুনুন, তারপর নিজের লাইনে লাল মাইক চেপে বলুন।</p>`}
   return `<div class="top"><h2>বাস্তব কথোপকথন</h2></div><p style="color:var(--mut);margin-top:0">পর্তুগালে প্রতিদিন যেসব কথা হয়। শুনুন, তারপর নিজের অংশ বলুন।</p><div class="grid">${D.map((d,i)=>`<button class="les" data-a="dlg" data-i="${i}"><span class="n">${BN(i+1)}</span><span><b>${d.t}</b><span>${BN(d.l.length)}টি লাইন</span></span></button>`).join("")}</div>`;
 }
