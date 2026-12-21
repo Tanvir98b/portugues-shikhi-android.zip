@@ -50,6 +50,7 @@ jobs:
 
       - name: ElevenLabs অডিও বানানো (নতুন শব্দগুলোর)
         if: env.ELEVENLABS_API_KEY != ''
+        continue-on-error: true
         run: |
           node scripts/make-audio.mjs
           git config user.name "github-actions"
