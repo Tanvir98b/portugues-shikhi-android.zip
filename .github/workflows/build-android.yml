@@ -20,14 +20,14 @@ jobs:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -62,11 +62,24 @@ jobs:
           node scripts/configure.mjs
           npx cap sync android
 
-      - name: Android SDK লাইসেন্স
+      - name: Android SDK প্রস্তুত
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          VER=$(grep -oP 'compileSdkVersion\s*=\s*\K\d+' android/variables.gradle)
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$VER" > /dev/null
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes 2>/dev/null | "$SDKM" --licenses > /dev/null || true
+          WANT=$(grep -oP 'compileSdkVersion\s*=\s*\K\d+' android/variables.gradle)
+          "$SDKM" --list 2>/dev/null | grep -oP '^\s*platforms;android-\K[0-9.]+(?=\s)' | sort -uV > avail.txt || true
+          echo "পাওয়া প্ল্যাটফর্ম: $(tr '\n' ' ' < avail.txt)"
+          PKG=$(grep -E "^${WANT}(\.|$)" avail.txt | tail -1)
+          if [ -z "$PKG" ]; then
+            PKG=$(awk -F. '$1>=36' avail.txt | tail -1)
+            NEW=${PKG%%.*}
+            echo "Android $WANT পাওয়া যায়নি, Android $NEW দিয়ে বিল্ড হবে (Play Store-এর জন্য ৩৬ বা বেশি হলেই চলে)।"
+            sed -i -E "s/(compileSdkVersion\s*=\s*)[0-9]+/\1$NEW/; s/(targetSdkVersion\s*=\s*)[0-9]+/\1$NEW/" android/variables.gradle
+          fi
+          echo "ইনস্টল: platforms;android-$PKG"
+          "$SDKM" "platforms;android-$PKG" > /dev/null
+          B=${PKG%%.*}; if grep -qx "$B" avail.txt; then "$SDKM" "platforms;android-$B" > /dev/null; fi
+          grep -n "Sdk" android/variables.gradle
 
       - name: সাইনিং চাবি (keystore)
         run: |
