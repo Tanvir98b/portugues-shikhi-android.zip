@@ -381,4 +381,21 @@ if(app){
   app.addListener("pause",()=>stopSay());
 }
 setTimeout(startAds,1500);
+/* ================= আপডেট পপআপ (Google Play in-app update) ================= */
+async function checkUpdate(){
+  const u=P("AppUpdate");if(!u)return;
+  try{
+    const i=await u.getAppUpdateInfo();
+    if(i.updateAvailability!==2)return;
+    const box=document.getElementById("upd");box.style.display="flex";
+    document.getElementById("updLater").onclick=()=>{box.style.display="none"};
+    document.getElementById("updGo").onclick=async()=>{
+      box.style.display="none";
+      try{if(i.immediateUpdateAllowed){await u.performImmediateUpdate();return}}catch(e){}
+      try{await u.openAppStore()}catch(e){}
+    };
+  }catch(e){}
+}
+setTimeout(checkUpdate,2500);
+
 }

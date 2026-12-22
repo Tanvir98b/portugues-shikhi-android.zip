@@ -38,6 +38,11 @@ header .logo{background:#0f2a63;border-radius:14px;padding:6px 14px;font:700 22p
 header .pg{flex:1;background:#0f2a63cc;border-radius:14px;padding:8px 12px;font-size:14px}
 .bar{height:10px;background:#ffffff33;border-radius:99px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--y);border-radius:99px;transition:width .4s}
+#upd{position:fixed;inset:0;background:#0009;z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+#upd .box{background:var(--card);color:var(--ink);border-radius:20px;padding:24px 20px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 40px #0006}
+#upd h3{margin:6px 0 8px;font-size:1.3rem}#upd p{margin:0 0 18px;color:var(--mut);line-height:1.6}
+#upd .go{display:block;width:100%;border:0;border-radius:14px;padding:14px;background:var(--blue);color:#fff;font:inherit;font-size:1.1rem;font-weight:700}
+#upd .later{display:block;width:100%;border:0;background:none;color:var(--mut);font:inherit;padding:12px;margin-top:6px}
 #toast{position:fixed;left:50%;bottom:calc(96px + var(--adh,0px));transform:translateX(-50%);background:#0f1b3d;color:#fff;padding:12px 18px;border-radius:14px;max-width:min(92vw,520px);z-index:20;display:none;box-shadow:0 8px 24px #0005}
 nav.bn{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.bn .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 4px}
@@ -164,6 +169,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <body>
 <header><div class="wrap"><div class="logo">পর্তুগিজ শিখি</div><div class="pg"><span id="pgt">শুরু করুন</span><div class="bar"><i id="pbar" style="width:0"></i></div></div></div></header>
 <main><div class="wrap" id="view"><p>লোড হচ্ছে…</p></div></main>
+<div id="upd" role="dialog" aria-modal="true"><div class="box"><div style="font-size:2.4rem">🎉</div><h3>নতুন আপডেট এসেছে!</h3><p>অ্যাপের নতুন ভার্সনে উন্নতি ও নতুন সুবিধা যোগ হয়েছে। এখনই আপডেট করে নিন।</p><button class="go" id="updGo">এখনই আপডেট করুন</button><button class="later" id="updLater">পরে করব</button></div></div>
 <div id="toast" role="status"></div>
 <nav class="bn"><div class="wrap" id="tabs"></div></nav>
 <script src="data.js"></script>
