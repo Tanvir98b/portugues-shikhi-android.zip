@@ -99,11 +99,15 @@ const AD=()=>P("AdMob");
 let adsOn=false,interReady=false,lastInter=Date.now(),privacyReq=false;
 async function startAds(){
   const a=AD();if(!a||!CFG.admob||!CFG.admob.banner)return;
+  let can=true;
   try{
     let c=await a.requestConsentInfo();
     if(c.isConsentFormAvailable&&c.status==="REQUIRED")c=await a.showConsentForm();
     privacyReq=c.privacyOptionsRequirementStatus==="REQUIRED";
-    if(!c.canRequestAds)return;
+    if(c.status==="REQUIRED"&&c.canRequestAds===false)can=false;
+  }catch(e){/* consent তথ্য না পেলেও বিজ্ঞাপন চালু থাকবে */}
+  if(!can)return;
+  try{
     await a.initialize({initializeForTesting:!!CFG.admob.testing});
     a.addListener("bannerAdSizeChanged",info=>document.documentElement.style.setProperty("--adh",((info&&info.height)||0)+"px"));
     a.addListener("interstitialAdLoaded",()=>{interReady=true});
